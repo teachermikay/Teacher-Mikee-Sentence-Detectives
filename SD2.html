@@ -1,0 +1,466 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sentence Detectives - Teacher Mikee</title>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Jua&family=Righteous&family=Russo+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark-bg: #1a1a1a;
+            --paper: #e3d5b8;
+            --detective-blue: #2c3e50;
+            --accent-brown: #3e2723;
+            --correct-green: #2ecc71;
+            --error-red: #e74c3c;
+            --box-a: #2c3e50;
+            --box-b: #273c2c;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            font-family: 'Balsamiq Sans', cursive;
+            background-color: var(--dark-bg);
+            color: white;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .screen {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('bg_menu.jpg') center/cover;
+        }
+
+        .screen.active { display: flex; }
+
+        header { text-align: center; margin-bottom: 10px; }
+        .hub-title { font-family: 'Righteous', cursive; color: var(--gold); font-size: 1.2rem; margin: 0; }
+        .game-title { font-family: 'Russo One', sans-serif; font-size: clamp(1.5rem, 5vw, 2.5rem); margin: 5px 0; text-shadow: 2px 2px black; }
+
+        .btn {
+            background: var(--accent-brown);
+            color: white;
+            border: 3px solid var(--gold);
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-family: 'Jua', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.3s;
+            box-shadow: 0 4px 0 #21100b;
+            margin: 5px;
+            text-transform: uppercase;
+            position: relative;
+        }
+        .btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-green { background: var(--correct-green) !important; }
+        .btn-locked { opacity: 0.5; pointer-events: none; }
+        
+        .mode-selected::after {
+            content: ' ✓';
+            color: var(--correct-green);
+            font-weight: bold;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 1400px;
+            flex: 1;
+        }
+        .two-player-mode { grid-template-columns: 1fr 1fr; }
+
+        .player-area {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+        }
+
+        .box-label { font-size: 0.85rem; color: var(--gold); margin-bottom: 2px; font-weight: bold; }
+        
+        .sentence-box-a, .sentence-box-b {
+            padding: 12px;
+            min-height: 70px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-content: flex-start;
+            font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+            overflow-y: auto;
+            line-height: 1.4;
+        }
+        .sentence-box-a { background: var(--box-a); border: 2px solid #34495e; color: #ecf0f1; }
+        .sentence-box-b { background: var(--paper); border: 2px solid #c4b598; color: #333; }
+
+        .options-box {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 80px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .word-pill {
+            background: white; color: black;
+            padding: 6px 12px; border-radius: 15px;
+            cursor: pointer; border: 2px solid #999;
+            user-select: none; font-weight: bold; font-size: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .blank-space {
+            border-bottom: 3px solid #fff;
+            min-width: 50px; height: 28px;
+            margin: 0 2px; display: inline-block;
+            text-align: center; font-weight: bold;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .blank-correct { color: var(--correct-green) !important; }
+        .blank-wrong { color: var(--error-red) !important; }
+
+        .controls-row { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .timer-display { font-size: 1.8rem; font-family: 'Russo One'; color: var(--gold); }
+
+        #input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 10px; width: 100%; max-height: 50vh;
+            overflow-y: auto; background: rgba(255,255,255,0.05); padding: 15px;
+        }
+        .input-pair { background: #333; padding: 10px; border-radius: 5px; }
+        .input-pair input { width: 100%; margin: 2px 0; padding: 8px; }
+
+        .praise-toast {
+            position: fixed; left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--gold); color: black;
+            padding: 15px 30px; border-radius: 50px;
+            font-weight: bold; font-size: 1.5rem;
+            z-index: 2000; pointer-events: none;
+            animation: float-up 2s forwards;
+            text-align: center; border: 4px solid white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        @media (max-width: 900px) {
+            .two-player-mode { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <section id="menu-screen" class="screen active">
+        <header>
+            <h2 class="hub-title">Teacher Mikee's English Learning Hub</h2>
+            <h1 class="game-title">🕵️‍♂️ Sentence Detectives</h1>
+        </header>
+        <div style="display: flex; flex-direction: column; width: clamp(280px, 60%, 450px);">
+            <div style="margin-bottom: 15px; border: 1px solid var(--gold); padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.3);">
+                <p style="text-align:center; color: var(--gold); margin: 0 0 10px 0; font-weight: bold;">SELECT MODE:</p>
+                <button class="btn mode-selected" id="mode-single-btn" onclick="selectMode(1); playSfx('click')">🎮 Single Player</button>
+                <button class="btn" id="mode-two-btn" onclick="selectMode(2); playSfx('click')">👥 Two Players</button>
+            </div>
+            <button class="btn" onclick="showScreen('selection-screen'); playSfx('click')" style="background: var(--detective-blue);">Start Game</button>
+            <button class="btn" onclick="showScreen('input-screen'); playSfx('click')">Input Editor</button>
+        </div>
+    </section>
+
+    <section id="selection-screen" class="screen">
+        <h2 class="game-title">Case Files</h2>
+        <div id="score-summary" style="font-size: 1.5rem; margin-bottom: 20px; color: var(--gold);"></div>
+        <div id="question-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;"></div>
+        <button class="btn" onclick="showScreen('menu-screen'); playSfx('click')" style="margin-top: 30px;">Main Menu</button>
+    </section>
+
+    <section id="game-screen" class="screen">
+        <div class="controls-row" style="width: 100%; border-bottom: 2px solid var(--gold); padding-bottom: 10px; margin-bottom: 10px;">
+            <div class="timer-area" style="text-align: center; flex: 1;">
+                <div class="timer-display" id="timer-text">01:00</div>
+                <button onclick="adjustTimer(10); playSfx('click')">▲</button>
+                <button onclick="startTimer(); playSfx('click')">START</button>
+                <button onclick="adjustTimer(-10); playSfx('click')">▼</button>
+            </div>
+            <button class="btn" onclick="toggleMusic(); playSfx('click')" id="music-btn" style="font-size: 0.8rem; padding: 5px 10px;">Music: ON</button>
+        </div>
+
+        <div id="game-arena" class="game-container">
+            <div class="player-area" id="p1-area">
+                <h3 id="p1-label">Player A</h3>
+                <div class="box-label">🟦 QUESTION</div>
+                <div class="sentence-box-a" id="p1-sentence-a"></div>
+                <div class="box-label">🟩 YOUR ANSWER</div>
+                <div class="sentence-box-b" id="p1-sentence-b"></div>
+                <div class="options-box" id="p1-options"></div>
+                <div class="controls-row">
+                    <button class="btn" id="p1-lock" onclick="lockPlayer(0)">🔒 Lock</button>
+                    <button class="btn" id="p1-check" onclick="checkPlayer(0)" disabled>Check</button>
+                </div>
+                <div id="p1-score" style="text-align: center; color: var(--gold); font-weight: bold;">Score: 0</div>
+            </div>
+
+            <div class="player-area" id="p2-area">
+                <h3 id="p2-label">Player B</h3>
+                <div class="box-label">🟦 QUESTION</div>
+                <div class="sentence-box-a" id="p2-sentence-a"></div>
+                <div class="box-label">🟩 YOUR ANSWER</div>
+                <div class="sentence-box-b" id="p2-sentence-b"></div>
+                <div class="options-box" id="p2-options"></div>
+                <div class="controls-row">
+                    <button class="btn" id="p2-lock" onclick="lockPlayer(1)">🔒 Lock</button>
+                    <button class="btn" id="p2-check" onclick="checkPlayer(1)" disabled>Check</button>
+                </div>
+                <div id="p2-score" style="text-align: center; color: var(--gold); font-weight: bold;">Score: 0</div>
+            </div>
+        </div>
+        <button class="btn" onclick="showScreen('selection-screen'); playSfx('click')">Back to Selection</button>
+    </section>
+
+    <section id="input-screen" class="screen">
+        <h2 class="game-title">Case Editor</h2>
+        <div style="margin-bottom: 10px;">
+            <label>Game Title: </label>
+            <input type="text" id="game-title-input" style="padding: 5px;">
+        </div>
+        <div id="input-grid"></div>
+        <div class="controls-row">
+            <button class="btn" onclick="saveInputs(); playSfx('click')">Save</button>
+            <button class="btn" onclick="exportJSON(); playSfx('click')">Export JSON</button>
+            <button class="btn" onclick="document.getElementById('file-import').click(); playSfx('click')">Import JSON</button>
+            <input type="file" id="file-import" style="display:none" accept=".json" onchange="importJSON(event)">
+            <button class="btn" onclick="showScreen('menu-screen'); playSfx('click')">OK</button>
+        </div>
+    </section>
+
+    <script>
+        /* --- AUDIO SYSTEM --- */
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } }
+        function playSfx(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            if (type === 'lock') {
+                osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'check') {
+                osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } else {
+                osc.frequency.setValueAtTime(600, now); gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05); osc.start(now); osc.stop(now + 0.05);
+            }
+        }
+        function speakPraise(text) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US'; utter.rate = 0.9; utter.pitch = 1.2;
+            window.speechSynthesis.speak(utter);
+        }
+
+        /* --- DATA --- */
+        let questions = [
+            { a: "Were you at the supermarket yesterday?", b: "Yes, I was." },
+            { a: "Were you at the restaurant an hour ago?", b: "No, we weren't. We were at the bank." },
+            { a: "Were they at the park two days ago?", b: "Yes, they were." },
+            { a: "Were you at the hospital last night?", b: "No, I wasn't. I was at home." },
+            { a: "Were you and Ben at the library a week ago?", b: "Yes, we were." },
+            { a: "Were they at the zoo a month ago?", b: "No, they weren't. They were at the post office." },
+            { a: "Were you at the bank two hours ago?", b: "Yes, I was." },
+            { a: "Were they at the supermarket yesterday?", b: "No, they weren't. They were at the park." },
+            { a: "Were you and your mom at the restaurant three days ago?", b: "Yes, we were." },
+            { a: "Were you at the hospital a week ago?", b: "No, I wasn't. I was at home." },
+            { a: "Were they at the library two weeks ago?", b: "Yes, they were." },
+            { a: "Were you at the zoo last night?", b: "No, I wasn't. I was at the park." },
+            { a: "Were you and Ema at the post office an hour ago?", b: "Yes, we were." },
+            { a: "Were they at the bank yesterday?", b: "No, they weren't. They were at the supermarket." },
+            { a: "Were you at the park two hours ago?", b: "Yes, I was." }
+        ];
+
+        let gameState = {
+            mode: 1, currentQuestionIdx: 0, scores: [0, 0], completed: [],
+            timer: 60, timerActive: false, music: true,
+            playerStates: [{ locked: false, checked: false }, { locked: false, checked: false }]
+        };
+
+        const distractors = ["wasn't", "was", "were", "weren't", "at", "the", "ago", "last", "yesterday"];
+
+        /* --- LOGIC --- */
+        function init() { loadFromStorage(); renderSelectionScreen(); renderInputEditor(); selectMode(1); }
+        function selectMode(m) {
+            gameState.mode = m;
+            document.getElementById('mode-single-btn').classList.toggle('mode-selected', m === 1);
+            document.getElementById('mode-two-btn').classList.toggle('mode-selected', m === 2);
+            document.getElementById('p2-area').style.display = (m === 2) ? 'flex' : 'none';
+            document.getElementById('game-arena').className = (m === 2) ? 'game-container two-player-mode' : 'game-container';
+        }
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'selection-screen') stopTimer();
+        }
+        function loadQuestion(idx) {
+            gameState.currentQuestionIdx = idx;
+            gameState.playerStates = [{ locked: false, checked: false }, { locked: false, checked: false }];
+            setupPlayerBoard(0); if (gameState.mode === 2) setupPlayerBoard(1);
+            showScreen('game-screen'); resetPlayerButtons();
+        }
+        function setupPlayerBoard(pIdx) {
+            const qData = questions[gameState.currentQuestionIdx];
+            const boxA = document.getElementById(`p${pIdx+1}-sentence-a`);
+            const boxB = document.getElementById(`p${pIdx+1}-sentence-b`);
+            const optionsContainer = document.getElementById(`p${pIdx+1}-options`);
+            boxA.innerHTML = ''; boxB.innerHTML = ''; optionsContainer.innerHTML = '';
+            let correctWordsPool = [];
+
+            const proc = (str, box, isA) => {
+                const words = str.split(' ');
+                const n = isA ? Math.max(3, Math.min(6, Math.floor(Math.random() * 4) + 3)) : Math.max(1, Math.min(2, Math.floor(Math.random() * 2) + 1));
+                const idxs = new Set(); while(idxs.size < Math.min(n, words.length)) idxs.add(Math.floor(Math.random() * words.length));
+                words.forEach((w, i) => {
+                    if (idxs.has(i)) {
+                        const span = document.createElement('div'); span.className = 'blank-space'; span.dataset.correct = w;
+                        span.onclick = () => { playSfx('click'); handleWordClick(span, pIdx, true); };
+                        box.appendChild(span); correctWordsPool.push(w);
+                    } else {
+                        const t = document.createElement('span'); t.innerText = w + " "; box.appendChild(t);
+                    }
+                });
+            };
+            proc(qData.a, boxA, true); proc(qData.b, boxB, false);
+            let opts = [...correctWordsPool, ...distractors.sort(() => 0.5 - Math.random()).slice(0, 3)].sort(() => 0.5 - Math.random());
+            opts.forEach(w => {
+                const pill = document.createElement('div'); pill.className = 'word-pill'; pill.innerText = w;
+                pill.onclick = () => { playSfx('click'); handleWordClick(pill, pIdx, false); };
+                optionsContainer.appendChild(pill);
+            });
+        }
+        function handleWordClick(el, pIdx, isFromSentence) {
+            if (gameState.playerStates[pIdx].locked) return;
+            if (!isFromSentence) {
+                const blanks = [...document.getElementById(`p${pIdx+1}-sentence-a`).querySelectorAll('.blank-space'), ...document.getElementById(`p${pIdx+1}-sentence-b`).querySelectorAll('.blank-space')];
+                for (let b of blanks) { if (b.innerText === "") { b.innerText = el.innerText; el.style.display = 'none'; return; } }
+            } else {
+                if (el.innerText === "") return;
+                const options = document.getElementById(`p${pIdx+1}-options`).children;
+                for (let opt of options) { if (opt.innerText === el.innerText && opt.style.display === 'none') { opt.style.display = 'block'; el.innerText = ""; break; } }
+            }
+        }
+        function lockPlayer(pIdx) {
+            if(gameState.playerStates[pIdx].locked) return;
+            playSfx('lock'); gameState.playerStates[pIdx].locked = true;
+            document.getElementById(`p${pIdx+1}-lock`).classList.add('btn-locked');
+            const c = document.getElementById(`p${pIdx+1}-check`); c.disabled = false; c.classList.add('btn-green');
+            stopTimer();
+        }
+        function checkPlayer(pIdx) {
+            if (gameState.playerStates[pIdx].checked) return;
+            playSfx('check'); gameState.playerStates[pIdx].checked = true;
+            const blanks = [...document.getElementById(`p${pIdx+1}-sentence-a`).querySelectorAll('.blank-space'), ...document.getElementById(`p${pIdx+1}-sentence-b`).querySelectorAll('.blank-space')];
+            let count = 0;
+            blanks.forEach(b => {
+                const user = b.innerText.toLowerCase().replace(/[.,?!]/g,''), key = b.dataset.correct.toLowerCase().replace(/[.,?!]/g,'');
+                if (user === key) { count++; b.classList.add('blank-correct'); } else b.classList.add('blank-wrong');
+            });
+            let pts = 0, icon = '😢', msg = 'Oh no!';
+            if (count === blanks.length) { pts = 3; icon = '🏆'; msg = 'Excellent!'; } else if (count > 0) { pts = 1; icon = '⭐'; msg = 'Nice try!'; }
+            gameState.scores[pIdx] += pts; document.getElementById(`p${pIdx+1}-score`).innerText = `Score: ${gameState.scores[pIdx]}`;
+            triggerPraise(icon, msg); speakPraise(msg);
+            if (!gameState.completed.includes(gameState.currentQuestionIdx)) gameState.completed.push(gameState.currentQuestionIdx);
+            renderSelectionScreen();
+        }
+        function triggerPraise(emoji, msg) {
+            const toast = document.createElement('div'); toast.className = 'praise-toast'; toast.innerHTML = `${emoji}<br>${msg}`;
+            document.body.appendChild(toast); setTimeout(() => toast.remove(), 2000);
+        }
+        function resetPlayerButtons() {
+            for(let i=1; i<=2; i++) {
+                const l = document.getElementById(`p${i}-lock`), c = document.getElementById(`p${i}-check`);
+                l.classList.remove('btn-locked'); c.disabled = true; c.classList.remove('btn-green');
+            }
+        }
+        let timerInt;
+        function adjustTimer(amt) { gameState.timer = Math.max(10, gameState.timer + amt); updateTimerDisplay(); }
+        function startTimer() {
+            if (gameState.timerActive) return;
+            gameState.timerActive = true;
+            timerInt = setInterval(() => {
+                gameState.timer--; updateTimerDisplay();
+                if (gameState.timer <= 0) { clearInterval(timerInt); gameState.timerActive = false; lockPlayer(0); if(gameState.mode === 2) lockPlayer(1); }
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInt); gameState.timerActive = false; }
+        function updateTimerDisplay() {
+            const m = Math.floor(gameState.timer / 60), s = gameState.timer % 60;
+            document.getElementById('timer-text').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        }
+        function renderInputEditor() {
+            const container = document.getElementById('input-grid'); container.innerHTML = '';
+            questions.forEach((q, i) => {
+                const div = document.createElement('div'); div.className = 'input-pair';
+                div.innerHTML = `<label>Q${i+1}</label><input type="text" value="${q.a}" id="in-a-${i}"><input type="text" value="${q.b}" id="in-b-${i}">`;
+                container.appendChild(div);
+            });
+            document.getElementById('game-title-input').value = "Sentence Detectives";
+        }
+        function saveInputs() {
+            questions = []; for(let i=0; i<15; i++) {
+                const a = document.getElementById(`in-a-${i}`)?.value, b = document.getElementById(`in-b-${i}`)?.value;
+                if(a && b) questions.push({a, b});
+            }
+            localStorage.setItem('detective_questions', JSON.stringify(questions)); renderSelectionScreen();
+        }
+        function exportJSON() {
+            const data = { title: document.getElementById('game-title-input').value, data: questions };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'detective_game.json'; a.click();
+        }
+        function importJSON(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader(); reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.data) { questions = imported.data.slice(0, 15); renderInputEditor(); renderSelectionScreen(); }
+                } catch (err) { }
+            }; reader.readAsText(file);
+        }
+        function renderSelectionScreen() {
+            const grid = document.getElementById('question-grid'); grid.innerHTML = '';
+            questions.forEach((_, i) => {
+                const btn = document.createElement('button'); btn.className = 'btn'; btn.innerText = i + 1;
+                if (gameState.completed.includes(i)) btn.style.background = '#555';
+                btn.onclick = () => loadQuestion(i); grid.appendChild(btn);
+            });
+            document.getElementById('score-summary').innerText = `P1: ${gameState.scores[0]} | P2: ${gameState.scores[1]}`;
+        }
+        function loadFromStorage() {
+            const saved = localStorage.getItem('detective_questions'); if (saved) questions = JSON.parse(saved);
+        }
+        function toggleMusic() { gameState.music = !gameState.music; document.getElementById('music-btn').innerText = `Music: ${gameState.music ? 'ON' : 'OFF'}`; }
+        window.onload = init;
+    </script>
+</body>
+</html>
